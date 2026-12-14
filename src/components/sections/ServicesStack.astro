@@ -1,17 +1,19 @@
 ---
 /**
- * Serviciile ca „prismă rotativă": rânduri compacte în stânga, o prismă 3D în
- * dreapta (sticky), cu câte o față pe serviciu (5 fețe → prismă pentagonală;
- * un cub ar avea doar 4). Hover / focus pe un rând rotește prisma pe fața lui
- * și estompează celelalte fețe.
+ * Serviciile ca „specificație + prismă": în stânga o listă numerotată (un singur
+ * panou cu rânduri separate prin linii), în dreapta o scenă încadrată cu o prismă
+ * 3D — câte o față pe serviciu (5 fețe → prismă pentagonală; un cub ar avea 4).
+ * Hover / focus pe un rând rotește prisma pe fața lui, estompează celelalte fețe
+ * și schimbă legenda de sub scenă.
  *
- * Zero JS: legătura rând → față e făcută cu `:has()` pe containerul `.svc`
+ * Zero JS: legătura rând → față / legendă / punct e făcută cu `:has()` pe `.svc`
  * (rândul activ e `:is(:hover, :focus-visible)`), iar unghiul e o proprietate
- * înregistrată (`--a`) care se animă la idle și tranziționează la hover. Anima
- * doar `transform` și `opacity`; scena are `aspect-ratio` fix, deci fără layout
- * shift. Prisma e decorativă (aria-hidden); rândurile rămân linkuri reale.
+ * înregistrată (`--a`). Anima doar `transform` și `opacity`; scena are înălțime
+ * fixă, deci fără layout shift. Scena e decorativă (aria-hidden); rândurile
+ * rămân linkuri reale. Starea implicită = serviciul 01 selectat.
  *
- * Textul vine din dicționar: fața își ia eticheta din `services.items[i].title`.
+ * Textul vine din dicționar; fețele sunt doar forme (fără text de tradus),
+ * cu excepția numelor de fișier din bara de fereastră.
  */
 import { resolveLocale, getDict } from '@/i18n';
 import { SERVICE_ICONS } from '@lib/service-icons';
@@ -23,18 +25,22 @@ const items = dict.services.items.map((item: any, i: number) => ({
   ...item,
   icon: SERVICE_ICONS[i],
   i,
+  num: String(i + 1).padStart(2, '0'),
 }));
 
-// Plăcuțele din stratul de brand: paleta reală a saitului (ca în ServicesBento).
+// Fișierul afișat în bara de fereastră a fiecărei fețe.
+const FILES = ['index.astro', 'wp-admin', 'redesign', 'card.pdf', 'brand.fig'];
+
+// Plăcuțele din fața de brand: paleta reală a saitului.
 const SWATCHES = ['oklch(0.45 0.18 250)', 'oklch(0.54 0.21 257)', 'oklch(0.78 0.12 252)', 'oklch(0.17 0 0)', 'oklch(0.80 0 0)'];
-const count = items.length;
 ---
 
-<div class="svc" style={`--n: ${count};`}>
-  <ul class="svc-list">
+<div class="svc">
+  <ul class="svc-list brackets">
     {items.map((item) => (
       <li>
-        <a href={item.href} class="svc-row brackets" data-i={item.i}>
+        <a href={item.href} class="svc-row" data-i={item.i}>
+          <span class="svc-num" aria-hidden="true">{item.num}</span>
           <span class="svc-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" d={item.icon} />
@@ -55,56 +61,86 @@ const count = items.length;
     ))}
   </ul>
 
-  <div class="svc-stage" aria-hidden="true">
-    <div class="svc-stack">
-      <span class="svc-floor"></span>
-      <div class="pose">
-      {items.map((item) => (
-        <span class:list={['layer', `l${item.i}`]} data-i={item.i} style={`--i: ${item.i};`}>
-          <span class="layer-tag">{String(item.i + 1).padStart(2, '0')} · {item.title}</span>
-
-          {item.i === 0 && (
-            <span class="face code">
-              <span class="cd-line"><b class="kw">const</b> site = <b class="fn">build</b>(&#123;</span>
-              <span class="cd-line">&nbsp;&nbsp;design: <b class="st">'custom'</b>,</span>
-              <span class="cd-line">&nbsp;&nbsp;pageSpeed: <b class="nr">100</b>,</span>
-              <span class="cd-line">&#125;);</span>
-            </span>
-          )}
-
-          {item.i === 1 && (
-            <span class="face wp">
-              <span class="wp-bar"></span>
-              <span class="wp-bar short"></span>
-              <span class="wp-slot"></span>
-            </span>
-          )}
-
-          {item.i === 2 && (
-            <span class="face redo">
-              <span class="redo-old"><i></i><i></i><i></i></span>
-              <span class="redo-new"><b></b><i></i><i></i></span>
-            </span>
-          )}
-
-          {item.i === 3 && (
-            <span class="face cards">
-              <span class="bc back">B</span>
-              <span class="bc front"><b>B</b><i></i><i></i></span>
-            </span>
-          )}
-
-          {item.i === 4 && (
-            <span class="face brand">
-              <span class="br-logo">B</span>
-              <span class="br-sw">
-                {SWATCHES.map((c) => <i style={`--c: ${c};`}></i>)}
+  <div class="svc-stage brackets" aria-hidden="true">
+    <div class="svc-scene">
+      <div class="svc-stack">
+        <span class="svc-floor"></span>
+        <div class="pose">
+          {items.map((item) => (
+            <span class:list={['layer', `l${item.i}`]} data-i={item.i} style={`--i: ${item.i};`}>
+              <span class="chrome">
+                <i></i><i></i><i></i>
+                <span class="file">{FILES[item.i]}</span>
+                <span class="no">{item.num}</span>
               </span>
+
+              {item.i === 0 && (
+                <span class="body code">
+                  <span class="cd"><b class="kw">const</b> site = <b class="fn">build</b>(&#123;</span>
+                  <span class="cd">&nbsp;&nbsp;design: <b class="st">'custom'</b>,</span>
+                  <span class="cd">&nbsp;&nbsp;pageSpeed: <b class="nr">100</b>,</span>
+                  <span class="cd">&nbsp;&nbsp;seo: <b class="nr">true</b>,</span>
+                  <span class="cd">&#125;);</span>
+                  <span class="score"><b>100</b></span>
+                </span>
+              )}
+
+              {item.i === 1 && (
+                <span class="body wp">
+                  <span class="wp-side"><i></i><i></i><i></i><i></i></span>
+                  <span class="wp-main">
+                    <span class="wp-h"></span>
+                    <span class="wp-p"></span>
+                    <span class="wp-p short"></span>
+                    <span class="wp-img"></span>
+                    <span class="wp-btn"></span>
+                  </span>
+                </span>
+              )}
+
+              {item.i === 2 && (
+                <span class="body redo">
+                  <span class="redo-old"><i class="h"></i><i></i><i></i><i></i><i class="s"></i></span>
+                  <span class="redo-new"><i class="h"></i><i></i><i class="s"></i><i class="btn"></i></span>
+                  <span class="redo-handle"></span>
+                </span>
+              )}
+
+              {item.i === 3 && (
+                <span class="body cards">
+                  <span class="bc back"><b>B</b></span>
+                  <span class="bc front"><b>B</b><i></i><i></i><i></i></span>
+                </span>
+              )}
+
+              {item.i === 4 && (
+                <span class="body brand">
+                  <span class="br-row">
+                    <span class="br-logo">B</span>
+                    <span class="br-type">Aa</span>
+                  </span>
+                  <span class="br-sw">
+                    {SWATCHES.map((c) => <i style={`--c: ${c};`}></i>)}
+                  </span>
+                  <span class="br-line"></span>
+                  <span class="br-line short"></span>
+                </span>
+              )}
             </span>
-          )}
-        </span>
-      ))}
+          ))}
+        </div>
       </div>
+    </div>
+
+    <div class="svc-cap">
+      <span class="dots">
+        {items.map((item) => <i class="dot" data-i={item.i}></i>)}
+      </span>
+      <span class="caps">
+        {items.map((item) => (
+          <span class="cap" data-i={item.i}><b>{item.num}</b> {item.title}</span>
+        ))}
+      </span>
     </div>
   </div>
 </div>
@@ -112,100 +148,132 @@ const count = items.length;
 <style>
   .svc {
     display: grid;
-    gap: 2rem;
+    gap: 1.5rem;
     margin-top: 3rem;
-    /* teancul decupat în perspectivă nu trebuie să producă scroll orizontal */
-    --w: 8.5rem;   /* lățimea unei fețe (mobil) */
-    --h: 11rem;    /* înălțimea prismei */
+    --w: 8.5rem;  /* lățimea unei fețe (mobil) */
+    --h: 10.5rem; /* înălțimea prismei */
   }
   @media (min-width: 64rem) {
     .svc {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
-      gap: 3rem;
-      align-items: start;
-      --w: 11.5rem;
-      --h: 15rem;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: 2rem;
+      align-items: stretch;
+      --w: 14rem;
+      --h: 17.5rem;
     }
   }
 
-  /* ---------- Rândurile ---------- */
-  .svc-list { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
-  .svc-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 0.5rem 1.1rem;
-    padding: 1.1rem 1.25rem;
+  /* ---------- Lista ---------- */
+  .svc-list {
+    margin: 0; padding: 0; list-style: none;
+    display: flex; flex-direction: column;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
     background: var(--color-surface-3);
-    transition: border-color 0.3s, box-shadow 0.3s;
+    border-radius: var(--radius-sm);
   }
-  .svc-row::after { opacity: 0.5; transition: opacity 0.3s var(--ease-out-expo); }
-  .svc-row:hover, .svc-row:focus-visible { border-color: var(--color-primary-400); }
-  .svc-row:hover::after, .svc-row:focus-visible::after { opacity: 1; }
+  .svc-list li + li { border-top: 1px solid var(--color-border); }
+  .svc-list li { flex: 1; display: flex; }
+
+  .svc-row {
+    position: relative;
+    flex: 1;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.35rem 1rem;
+    padding: 1.15rem 1.25rem;
+    transition: background-color 0.3s;
+  }
+  /* bara de accent din stânga, cu transform (nu animă layout) */
+  .svc-row::before {
+    content: "";
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--color-primary-500);
+    transform: scaleY(0);
+    transition: transform 0.35s var(--ease-out-expo);
+  }
+  .svc-row:hover, .svc-row:focus-visible {
+    background: color-mix(in oklch, var(--color-primary-500) 6%, transparent);
+  }
+  .svc-row:hover::before, .svc-row:focus-visible::before { transform: scaleY(1); }
+  .svc-row:focus-visible { outline-offset: -3px; }
+
+  .svc-num {
+    font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em;
+    color: var(--color-ink-subtle);
+    transition: color 0.3s;
+  }
+  .svc-row:hover .svc-num, .svc-row:focus-visible .svc-num { color: var(--color-primary-600); }
 
   .svc-icon {
-    align-self: start;
-    display: grid; place-items: center;
-    width: 2.75rem; height: 2.75rem;
+    display: none;
+    place-items: center;
+    width: 2.5rem; height: 2.5rem;
     border-radius: var(--radius-lg);
     background: color-mix(in oklch, var(--color-primary-500) 12%, transparent);
     color: var(--color-primary-600);
   }
-  .svc-icon svg { width: 1.35rem; height: 1.35rem; }
+  .svc-icon svg { width: 1.25rem; height: 1.25rem; }
   .svc-title {
     display: block;
-    font-family: var(--font-heading); font-weight: 700; font-size: 1.15rem;
+    font-family: var(--font-heading); font-weight: 700; font-size: 1.2rem;
     letter-spacing: -0.015em; color: var(--color-ink);
   }
-  .svc-desc { display: block; margin-top: 0.25rem; font-size: 0.9rem; line-height: 1.55; color: var(--color-ink-muted); }
+  .svc-desc { display: block; margin-top: 0.3rem; font-size: 0.9rem; line-height: 1.55; color: var(--color-ink-muted); }
   .svc-more {
-    grid-column: 2;
+    grid-column: 3;
     display: inline-flex; align-items: center; gap: 0.4rem;
     font-size: 0.85rem; font-weight: 600; color: var(--color-primary-600);
   }
   .svc-more svg { width: 1rem; height: 1rem; transition: translate 0.3s var(--ease-out-expo); }
   .svc-row:hover .svc-more svg, .svc-row:focus-visible .svc-more svg { translate: 0.25rem 0; }
 
-  :root[data-theme="dark"] .svc-icon, :root[data-theme="dark"] .svc-more { color: var(--color-primary-300); }
+  :root[data-theme="dark"] .svc-icon, :root[data-theme="dark"] .svc-more, :root[data-theme="dark"] .svc-row:hover .svc-num { color: var(--color-primary-300); }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .svc-icon, :root:not([data-theme="light"]) .svc-more { color: var(--color-primary-300); }
   }
 
-  @media (min-width: 64rem) {
-    .svc-row { grid-template-columns: auto minmax(0, 1fr) auto; padding: 1.15rem 1.4rem; }
-    .svc-more { grid-column: 3; }
+  @media (min-width: 40rem) {
+    .svc-icon { display: grid; }
+    .svc-row { grid-template-columns: auto auto minmax(0, 1fr) auto; padding: 1.25rem 1.5rem; gap: 0 1.1rem; }
+    .svc-more { grid-column: 4; }
+  }
+  @media (max-width: 39.999rem) {
+    .svc-row { grid-template-columns: auto minmax(0, 1fr); }
+    .svc-num { grid-row: 1; }
+    .svc-text { grid-column: 2; }
+    .svc-more { grid-column: 2; }
   }
 
   /* ---------- Scena 3D ---------- */
-  /* Unghiul prismei: proprietate înregistrată, ca să poată fi animată la idle
-     și tranziționată la hover (un `transform` pe element n-ar putea face ambele). */
   @property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
   .svc-stage {
     order: -1; /* pe mobil, deasupra listei */
     position: relative;
-    justify-self: center;
-    width: 100%;
-    max-width: 27rem;
-    aspect-ratio: 1 / 0.78;
-    perspective: 1400px;
-    pointer-events: none;
+    display: flex; flex-direction: column;
+    min-height: 19rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-2);
+    background-image: radial-gradient(color-mix(in oklch, var(--color-ink) 16%, transparent) 1px, transparent 1.2px);
+    background-size: 18px 18px;
+    overflow: hidden;
   }
   @media (min-width: 64rem) {
-    .svc-stage {
-      order: 0;
-      position: sticky;
-      top: 6.5rem; /* sub header-ul fix */
-      aspect-ratio: 1 / 1;
-    }
+    .svc-stage { order: 0; min-height: 0; }
   }
 
+  .svc-scene {
+    flex: 1;
+    position: relative;
+    perspective: 1100px;
+    min-height: 15rem;
+  }
   .svc-stack {
     position: absolute; inset: 0;
     transform-style: preserve-3d;
-    transform: translateZ(-6rem) rotateX(-9deg);
+    transform: translateZ(-3rem) rotateX(-10deg);
   }
   .pose {
     position: absolute;
@@ -215,92 +283,150 @@ const count = items.length;
     transform-style: preserve-3d;
     transform: rotateY(var(--a));
     transition: --a 0.9s var(--ease-out-expo);
+    --a: -14deg;
   }
   .svc-floor {
-    position: absolute; left: 50%; bottom: 3%;
-    width: calc(var(--w) * 1.5); height: calc(var(--w) * 0.5);
-    margin-left: calc(var(--w) * -0.75);
-    background: radial-gradient(closest-side, color-mix(in oklch, var(--color-ink) 22%, transparent), transparent);
+    position: absolute; left: 50%; top: calc(50% + var(--h) / 2 + 0.5rem);
+    width: calc(var(--w) * 1.9); height: calc(var(--w) * 0.55);
+    margin-left: calc(var(--w) * -0.95);
+    background: radial-gradient(closest-side, color-mix(in oklch, var(--color-ink) 26%, transparent), transparent);
   }
 
   /* Cinci fețe la 72°; apotema pentagonului cu latura --w = --w / (2·tan 36°). */
   .layer {
     position: absolute; inset: 0;
-    font-size: calc(var(--w) / 11); /* contentul se scalează cu fața, în em */
-    padding: 1em;
+    display: flex; flex-direction: column;
+    font-size: calc(var(--w) / 14); /* contentul se scalează cu fața, în em */
     border: 1px solid var(--color-border-strong);
-    border-radius: 0.4em;
+    border-radius: 0.5em;
     background: var(--color-surface-3);
+    overflow: hidden;
     backface-visibility: hidden;
     transform: rotateY(calc(var(--i) * 72deg)) translateZ(calc(var(--w) * 0.688));
     transition: opacity 0.4s, box-shadow 0.4s, border-color 0.4s;
+    box-shadow: 0 1.2em 2.4em oklch(0 0 0 / 0.12);
   }
-  /* fața de cod — accentul de brand */
-  .layer.l0 { border-color: var(--color-primary-500); background: oklch(0.17 0 0); }
+  .layer.l0 { background: oklch(0.17 0 0); border-color: oklch(0.32 0 0); }
 
-  .layer-tag {
-    position: absolute; left: 0.9em; right: 0.9em; bottom: 0.8em;
-    font-family: var(--font-mono); font-size: 0.62em; line-height: 1.4; letter-spacing: 0.06em; text-transform: uppercase;
+  .chrome {
+    display: flex; align-items: center; gap: 0.4em;
+    padding: 0.7em 0.9em;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface-2);
+  }
+  .l0 .chrome { background: oklch(0.14 0 0); border-color: oklch(0.28 0 0); }
+  .chrome i { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--color-border-strong); }
+  .file, .no {
+    font-family: var(--font-mono); font-size: 0.75em; letter-spacing: 0.04em;
     color: var(--color-ink-subtle);
   }
-  .l0 .layer-tag { color: oklch(0.72 0.02 250); }
+  .file { margin-left: 0.5em; }
+  .no { margin-left: auto; color: var(--color-primary-500); }
 
-  .face { display: flex; flex-direction: column; gap: 0.7em; height: calc(100% - 2em); }
+  .body { flex: 1; display: flex; flex-direction: column; gap: 0.7em; padding: 1.1em; min-height: 0; }
 
-  /* 0 — cod */
-  .code { justify-content: center; font-family: var(--font-mono); font-size: 0.8em; line-height: 1.5; color: oklch(0.88 0 0); gap: 0.3em; white-space: nowrap; }
+  /* 0 — cod + scor */
+  .code { position: relative; justify-content: center; gap: 0.5em; font-family: var(--font-mono); font-size: 0.95em; line-height: 1.5; color: oklch(0.88 0 0); }
+  .cd { display: block; white-space: nowrap; }
   .code b { font-weight: 500; }
   .kw { color: oklch(0.78 0.13 252); }
   .fn { color: oklch(0.80 0.12 205); }
   .st { color: oklch(0.75 0.15 30); }
   .nr { color: oklch(0.80 0.16 75); }
+  .score {
+    position: absolute; right: 1.1em; bottom: 1.1em;
+    display: grid; place-items: center;
+    width: 3.6em; height: 3.6em; border-radius: 50%;
+    border: 0.3em solid oklch(0.72 0.17 150);
+    color: oklch(0.85 0.15 150);
+    font-family: var(--font-heading); font-size: 1em;
+  }
+  .score b { font-weight: 800; }
 
-  /* 1 — WordPress: linii + slot punctat */
-  .wp-bar { height: 1.1em; width: 70%; background: var(--color-surface-2); border: 1px solid var(--color-border); }
-  .wp-bar.short { width: 100%; height: 0.9em; }
-  .wp-slot { flex: 1; border: 1px dashed var(--color-border-strong); background: color-mix(in oklch, var(--color-primary-500) 8%, transparent); }
+  /* 1 — WordPress admin */
+  .wp { flex-direction: row; padding: 0; gap: 0; }
+  .wp-side { width: 22%; display: flex; flex-direction: column; gap: 0.7em; padding: 1em 0.8em; background: oklch(0.2 0 0); }
+  .wp-side i { height: 0.55em; border-radius: 1em; background: oklch(0.45 0 0); }
+  .wp-side i:first-child { background: var(--color-primary-400); }
+  .wp-main { flex: 1; display: flex; flex-direction: column; gap: 0.7em; padding: 1em; }
+  .wp-h { height: 1.2em; width: 60%; border-radius: 0.2em; background: var(--color-ink); opacity: 0.85; }
+  .wp-p { height: 0.6em; border-radius: 1em; background: var(--color-border-strong); }
+  .wp-p.short { width: 70%; }
+  .wp-img { flex: 1; border-radius: 0.3em; border: 1px dashed var(--color-primary-400); background: color-mix(in oklch, var(--color-primary-500) 10%, transparent); }
+  .wp-btn { align-self: flex-start; width: 5em; height: 1.5em; border-radius: 0.3em; background: var(--color-primary-600); }
 
-  /* 2 — redesign: vechi (gri) → nou (albastru) */
-  .redo { flex-direction: row; gap: 0.6em; }
-  .redo-old, .redo-new { flex: 1; display: flex; flex-direction: column; gap: 0.5em; padding: 0.6em; border: 1px solid var(--color-border); background: var(--color-surface-2); }
-  .redo-old i { height: 0.7em; background: var(--color-border-strong); opacity: 0.7; }
-  .redo-old i:nth-child(2) { width: 80%; }
-  .redo-new { border-color: var(--color-primary-400); }
-  .redo-new b { height: 2.2em; background: var(--color-primary-500); }
-  .redo-new i { height: 0.7em; background: var(--color-primary-400); opacity: 0.45; width: 70%; }
+  /* 2 — redesign: înainte / după */
+  .redo { position: relative; flex-direction: row; padding: 0; gap: 0; }
+  .redo-old, .redo-new { flex: 1; display: flex; flex-direction: column; gap: 0.6em; padding: 1em 0.9em; }
+  .redo-old { background: var(--color-surface-2); }
+  .redo-old i { height: 0.6em; border-radius: 0.2em; background: var(--color-border-strong); }
+  .redo-old i.h { height: 2.2em; background: var(--color-border); }
+  .redo-new { background: color-mix(in oklch, var(--color-primary-500) 8%, var(--color-surface-3)); }
+  .redo-new i { height: 0.6em; border-radius: 1em; background: var(--color-primary-400); opacity: 0.5; }
+  .redo-new i.h { height: 2.2em; border-radius: 0.3em; opacity: 1; background: var(--color-primary-600); }
+  .redo-new i.btn { width: 5em; height: 1.5em; border-radius: 0.3em; opacity: 1; margin-top: auto; background: var(--color-ink); }
+  .redo i.s, .redo-old i.s { width: 60%; }
+  .redo-handle { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--color-primary-500); }
+  .redo-handle::after { content: ""; position: absolute; top: 50%; left: 50%; width: 1.6em; height: 1.6em; margin: -0.8em; border-radius: 50%; background: var(--color-primary-500); box-shadow: 0 0 0 0.3em var(--color-surface-3); }
 
   /* 3 — cărți de vizită */
   .cards { position: relative; }
-  .bc { position: absolute; width: 62%; aspect-ratio: 1.75; border: 1px solid var(--color-border-strong); background: var(--color-surface-2); }
-  .bc.back { right: 4%; top: 10%; display: grid; place-items: center; font-family: var(--font-heading); font-weight: 800; font-size: 1.6em; background: var(--color-primary-600); color: #fff; border-color: var(--color-primary-600); }
-  .bc.front { left: 4%; bottom: 14%; padding: 0.6em; display: flex; flex-direction: column; gap: 0.35em; background: var(--color-surface-3); box-shadow: 0.3em 0.3em 0.6em oklch(0 0 0 / 0.12); }
-  .bc.front b { font-family: var(--font-heading); font-size: 1.2em; color: var(--color-primary-600); }
-  .bc.front i { height: 0.4em; background: var(--color-border-strong); width: 70%; }
-  .bc.front i + i { width: 45%; }
+  .bc { position: absolute; width: 74%; aspect-ratio: 1.75; border-radius: 0.4em; box-shadow: 0 0.6em 1.4em oklch(0 0 0 / 0.18); }
+  .bc.back { right: 1em; top: 1.2em; display: grid; place-items: center; background: var(--color-primary-600); color: #fff; }
+  .bc.back b { font-family: var(--font-heading); font-weight: 800; font-size: 2.6em; }
+  .bc.front { left: 1em; bottom: 1.2em; padding: 0.9em; display: flex; flex-direction: column; gap: 0.45em; background: var(--color-surface-3); border: 1px solid var(--color-border-strong); }
+  .bc.front b { font-family: var(--font-heading); font-weight: 800; font-size: 1.7em; color: var(--color-primary-600); line-height: 1; margin-bottom: 0.2em; }
+  .bc.front i { height: 0.45em; border-radius: 1em; background: var(--color-border-strong); width: 75%; }
+  .bc.front i:nth-of-type(2) { width: 55%; }
+  .bc.front i:nth-of-type(3) { width: 40%; }
 
   /* 4 — brand */
-  .brand { align-items: center; justify-content: center; gap: 1em; }
-  .br-logo { display: grid; place-items: center; width: 3.2em; height: 3.2em; font-family: var(--font-heading); font-weight: 800; font-size: 1.4em; color: #fff; background: var(--color-primary-600); }
-  .br-sw { display: flex; width: 80%; height: 1.6em; }
+  .brand { gap: 0.9em; }
+  .br-row { display: flex; gap: 0.7em; }
+  .br-logo, .br-type { display: grid; place-items: center; flex: 1; aspect-ratio: 1.3; border-radius: 0.4em; font-family: var(--font-heading); font-weight: 800; font-size: 2.2em; }
+  .br-logo { background: var(--color-primary-600); color: #fff; }
+  .br-type { border: 1px solid var(--color-border-strong); color: var(--color-ink); }
+  .br-sw { display: flex; height: 2.2em; border-radius: 0.3em; overflow: hidden; }
   .br-sw i { flex: 1; background: var(--c); }
+  .br-line { height: 0.55em; border-radius: 1em; background: var(--color-border-strong); }
+  .br-line.short { width: 60%; }
 
-  /* ---------- Interacțiunea (doar desktop; pe mobil prisma e decor) ---------- */
-  /* Poziția de repaus: o privire din 3/4, ca să se vadă două fețe. */
-  .pose { --a: -30deg; }
+  /* ---------- Legenda de sub scenă ---------- */
+  .svc-cap {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.9rem 1.25rem;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface-3);
+    position: relative; z-index: 3;
+  }
+  .dots { display: flex; gap: 0.4rem; }
+  .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-border-strong); transition: background-color 0.3s, transform 0.3s; }
+  .caps { display: grid; text-align: right; }
+  .cap {
+    grid-area: 1 / 1;
+    font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.04em; color: var(--color-ink-muted);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .cap b { font-weight: 500; color: var(--color-primary-600); margin-right: 0.35rem; }
+  :root[data-theme="dark"] .cap b { color: var(--color-primary-300); }
 
-  /* Pe mobil (decor) prisma se rotește încet. Pe desktop NU: o animație idle
-     ar reporni de la 0 la ieșirea mouse-ului și ar face un salt vizibil. */
+  /* Starea implicită: serviciul 01 selectat. */
+  .svc:not(:has(.svc-row:is(:hover, :focus-visible))) .cap[data-i="0"] { opacity: 1; }
+  .svc:not(:has(.svc-row:is(:hover, :focus-visible))) .dot[data-i="0"] { background: var(--color-primary-500); transform: scale(1.3); }
+
+  /* ---------- Interacțiunea (doar desktop; pe mobil scena e decor) ---------- */
+  /* Pe mobil prisma se rotește încet. Pe desktop NU: o animație idle ar reporni
+     de la poziția de repaus la ieșirea mouse-ului și ar face un salt vizibil. */
   @media (max-width: 63.999rem) and (prefers-reduced-motion: no-preference) {
     .pose { animation: svc-spin 28s linear infinite; }
   }
-  @keyframes svc-spin { from { --a: -30deg; } to { --a: -390deg; } }
+  @keyframes svc-spin { from { --a: -14deg; } to { --a: -374deg; } }
 
   @media (min-width: 64rem) {
-    /* Cât timp un rând e activ, toate fețele se estompează… */
     .svc:has(.svc-row:is(:hover, :focus-visible)) .layer { opacity: 0.4; }
 
-    /* …iar fața lui rămâne opacă și primește inel. Câte o regulă per index:
-       CSS nu poate lega „al n-lea rând" de „a n-a față" fără JS. */
+    /* Câte o regulă per index: CSS nu poate lega „al n-lea rând" de „a n-a față"
+       fără JS. Fața activă rămâne opacă și primește inel. */
     .svc:has(.svc-row[data-i="0"]:is(:hover, :focus-visible)) .layer[data-i="0"],
     .svc:has(.svc-row[data-i="1"]:is(:hover, :focus-visible)) .layer[data-i="1"],
     .svc:has(.svc-row[data-i="2"]:is(:hover, :focus-visible)) .layer[data-i="2"],
@@ -308,16 +434,27 @@ const count = items.length;
     .svc:has(.svc-row[data-i="4"]:is(:hover, :focus-visible)) .layer[data-i="4"] {
       opacity: 1;
       border-color: var(--color-primary-500);
-      box-shadow: 0 0 0 2px color-mix(in oklch, var(--color-primary-500) 35%, transparent);
+      box-shadow: 0 0 0 2px color-mix(in oklch, var(--color-primary-500) 40%, transparent), 0 1.2em 2.4em oklch(0 0 0 / 0.18);
     }
+
+    .svc:has(.svc-row[data-i="0"]:is(:hover, :focus-visible)) .cap[data-i="0"],
+    .svc:has(.svc-row[data-i="1"]:is(:hover, :focus-visible)) .cap[data-i="1"],
+    .svc:has(.svc-row[data-i="2"]:is(:hover, :focus-visible)) .cap[data-i="2"],
+    .svc:has(.svc-row[data-i="3"]:is(:hover, :focus-visible)) .cap[data-i="3"],
+    .svc:has(.svc-row[data-i="4"]:is(:hover, :focus-visible)) .cap[data-i="4"] { opacity: 1; }
+    .svc:has(.svc-row[data-i="0"]:is(:hover, :focus-visible)) .dot[data-i="0"],
+    .svc:has(.svc-row[data-i="1"]:is(:hover, :focus-visible)) .dot[data-i="1"],
+    .svc:has(.svc-row[data-i="2"]:is(:hover, :focus-visible)) .dot[data-i="2"],
+    .svc:has(.svc-row[data-i="3"]:is(:hover, :focus-visible)) .dot[data-i="3"],
+    .svc:has(.svc-row[data-i="4"]:is(:hover, :focus-visible)) .dot[data-i="4"] { background: var(--color-primary-500); transform: scale(1.3); }
   }
 
   /* Rotația spre fața activă — doar cu mișcare permisă. */
   @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
-    .svc:has(.svc-row[data-i="0"]:is(:hover, :focus-visible)) .pose { animation: none; --a: 0deg; }
-    .svc:has(.svc-row[data-i="1"]:is(:hover, :focus-visible)) .pose { animation: none; --a: -72deg; }
-    .svc:has(.svc-row[data-i="2"]:is(:hover, :focus-visible)) .pose { animation: none; --a: -144deg; }
-    .svc:has(.svc-row[data-i="3"]:is(:hover, :focus-visible)) .pose { animation: none; --a: -216deg; }
-    .svc:has(.svc-row[data-i="4"]:is(:hover, :focus-visible)) .pose { animation: none; --a: -288deg; }
+    .svc:has(.svc-row[data-i="0"]:is(:hover, :focus-visible)) .pose { --a: 0deg; }
+    .svc:has(.svc-row[data-i="1"]:is(:hover, :focus-visible)) .pose { --a: -72deg; }
+    .svc:has(.svc-row[data-i="2"]:is(:hover, :focus-visible)) .pose { --a: -144deg; }
+    .svc:has(.svc-row[data-i="3"]:is(:hover, :focus-visible)) .pose { --a: -216deg; }
+    .svc:has(.svc-row[data-i="4"]:is(:hover, :focus-visible)) .pose { --a: -288deg; }
   }
 </style>
