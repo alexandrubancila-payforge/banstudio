@@ -1,0 +1,180 @@
+---
+/**
+ * Serviciile ca „index tipografic": o singură coloană de rânduri late, fiecare cu
+ * număr, titlu mare și descriere. La hover / focus rândul se întunecă (de jos în
+ * sus), titlul alunecă spre dreapta, săgeata se umple, iar o previzualizare
+ * înclinată a unei lucrări reale iese în față.
+ *
+ * Zero JS. Totul e CSS pe rând (`.row:hover`, `.row:focus-visible`). Fundalul și
+ * previzualizarea animă doar `transform` și `opacity`; rândurile au înălțime
+ * fixă la un breakpoint, deci fără layout shift. Etichetele sunt decorative
+ * (aria-hidden) și apare doar pe desktop; rândurile rămân linkuri reale.
+ *
+ * Textul vine din dicționar (titlu, descriere, „learnMore"); features sunt tot din
+ * dicționar.
+ */
+import { resolveLocale, getDict } from '@/i18n';
+
+const locale = resolveLocale(Astro.currentLocale);
+const dict = getDict(locale);
+
+const items = dict.services.items.map((item: any, i: number) => ({
+  ...item,
+  num: String(i + 1).padStart(2, '0'),
+}));
+---
+
+<ol class="idx">
+  {items.map((item) => (
+    <li>
+      <a href={item.href} class="row">
+        <span class="num" aria-hidden="true">{item.num}</span>
+
+        <span class="main">
+          <span class="title"><span class="title-in">{item.title}</span></span>
+          <span class="desc">{item.description}</span>
+        </span>
+
+        <span class="more">
+          <span class="more-label">{dict.services.learnMore}</span>
+          <span class="circle" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M8 7h9v9" />
+            </svg>
+          </span>
+        </span>
+
+        <span class="tags" aria-hidden="true">
+          {item.features.map((f: string) => <span class="tag">{f}</span>)}
+        </span>
+      </a>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .idx {
+    margin: 3rem 0 0; padding: 0; list-style: none;
+    border-top: 1px solid var(--color-ink);
+  }
+  .idx li { border-bottom: 1px solid var(--color-border-strong); }
+
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.9rem 1.25rem;
+    padding: 1.6rem 0.25rem;
+    isolation: isolate;
+    color: var(--color-ink);
+  }
+  /* fundalul închis urcă de jos: transform, nu layout */
+  .row::before {
+    content: "";
+    position: absolute; inset: 0 -0.75rem;
+    z-index: -1;
+    background: oklch(0.17 0 0);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.5s var(--ease-out-expo);
+  }
+  .row:focus-visible { outline-offset: 2px; }
+
+  .num {
+    padding-top: 0.55rem;
+    font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.1em;
+    color: var(--color-ink-subtle);
+    transition: color 0.3s;
+  }
+
+  .title {
+    display: block;
+    font-family: var(--font-heading); font-weight: 700;
+    font-size: clamp(1.9rem, 5.4vw, 4.1rem);
+    line-height: 1.02; letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .title-in { display: inline-block; transition: transform 0.5s var(--ease-out-expo); }
+  .desc {
+    display: block; max-width: 38rem; margin-top: 0.7rem;
+    font-size: 0.97rem; line-height: 1.6; color: var(--color-ink-muted);
+    transition: color 0.3s;
+  }
+
+  .more {
+    grid-column: 2;
+    display: inline-flex; align-items: center; gap: 0.75rem;
+    font-size: 0.85rem; font-weight: 600;
+    color: var(--color-primary-600);
+    transition: color 0.3s;
+  }
+  .circle {
+    display: grid; place-items: center;
+    width: 2.6rem; height: 2.6rem;
+    border: 1px solid currentColor; border-radius: 50%;
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+  }
+  .circle svg { width: 1.1rem; height: 1.1rem; transition: transform 0.4s var(--ease-out-expo); }
+
+  .tags { display: none; }
+
+  :root[data-theme="dark"] .more { color: var(--color-primary-300); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .more { color: var(--color-primary-300); }
+  }
+
+  /* ---------- Desktop: rând lat, previzualizare ---------- */
+  @media (min-width: 64rem) {
+    .row {
+      grid-template-columns: 4rem minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 1.5rem;
+      min-height: 8.75rem;
+      padding: 1.5rem 0.25rem;
+    }
+    .more { grid-column: 3; }
+    .more-label { display: none; } /* pe desktop rămâne doar cercul; linkul își ia numele din titlu + descriere */
+    .num { padding-top: 0; }
+
+    .tags {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 0.45rem;
+      position: absolute;
+      right: 6.5rem; top: 50%;
+      max-width: 20rem;
+      opacity: 0;
+      transform: translate(1.5rem, -50%);
+      transition: opacity 0.4s, transform 0.6s var(--ease-out-expo);
+      pointer-events: none;
+    }
+    .tag {
+      padding: 0.35rem 0.8rem;
+      border: 1px solid oklch(1 0 0 / 0.3); border-radius: 99px;
+      font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.02em;
+      color: oklch(0.92 0 0);
+      white-space: nowrap;
+    }
+  }
+
+  /* ---------- Starea activă (hover + focus) ---------- */
+  .row:hover::before, .row:focus-visible::before { transform: scaleY(1); }
+  .row:hover, .row:focus-visible { color: #fff; }
+  .row:hover .num, .row:focus-visible .num { color: var(--color-primary-300); }
+  .row:hover .desc, .row:focus-visible .desc { color: oklch(0.78 0 0); }
+  .row:hover .more, .row:focus-visible .more { color: var(--color-primary-300); }
+  .row:hover .title-in, .row:focus-visible .title-in { transform: translateX(0.9rem); }
+  .row:hover .circle, .row:focus-visible .circle { background: var(--color-primary-500); border-color: var(--color-primary-500); color: #fff; }
+  .row:hover .circle svg, .row:focus-visible .circle svg { transform: rotate(45deg); }
+
+  @media (min-width: 64rem) {
+    .row:hover .tags, .row:focus-visible .tags { opacity: 1; transform: translate(0, -50%); }
+  }
+
+  /* Fără mișcare: rândul se întunecă și gata — fără alunecare, rotire sau urcare. */
+  @media (prefers-reduced-motion: reduce) {
+    .row::before { transform: none; opacity: 0; transition: opacity 0.2s; }
+    .row:hover::before, .row:focus-visible::before { opacity: 1; }
+    .row:hover .title-in, .row:focus-visible .title-in { transform: none; }
+    .row:hover .circle svg, .row:focus-visible .circle svg { transform: none; }
+    .tags { transform: translateY(-50%) !important; transition: opacity 0.2s; }
+  }
+</style>
