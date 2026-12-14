@@ -1,17 +1,17 @@
 ---
 /**
- * Serviciile ca „teanc de straturi": rânduri compacte în stânga, un teanc
- * izometric 3D în dreapta (sticky). Hover / focus pe un rând ridică stratul
- * lui și estompează restul.
+ * Serviciile ca „prismă rotativă": rânduri compacte în stânga, o prismă 3D în
+ * dreapta (sticky), cu câte o față pe serviciu (5 fețe → prismă pentagonală;
+ * un cub ar avea doar 4). Hover / focus pe un rând rotește prisma pe fața lui
+ * și estompează celelalte fețe.
  *
- * Zero JS: legătura rând → strat e făcută cu `:has()` pe containerul `.svc`
- * (rândul activ e `:is(:hover, :focus-visible)`). Anima doar `transform` și
- * `opacity`; teancul are dimensiuni fixe (aspect-ratio), deci fără layout shift.
- * Teancul e decorativ (aria-hidden); rândurile rămân linkuri reale.
+ * Zero JS: legătura rând → față e făcută cu `:has()` pe containerul `.svc`
+ * (rândul activ e `:is(:hover, :focus-visible)`), iar unghiul e o proprietate
+ * înregistrată (`--a`) care se animă la idle și tranziționează la hover. Anima
+ * doar `transform` și `opacity`; scena are `aspect-ratio` fix, deci fără layout
+ * shift. Prisma e decorativă (aria-hidden); rândurile rămân linkuri reale.
  *
- * Textul vine din dicționar, ca la `ServicesBento`: stratul își ia eticheta din
- * `services.items[i].title`. Straturile se generează din aceeași listă, deci
- * dacă apare un serviciu nou se adaugă doar o față în `FACES`.
+ * Textul vine din dicționar: fața își ia eticheta din `services.items[i].title`.
  */
 import { resolveLocale, getDict } from '@/i18n';
 import { SERVICE_ICONS } from '@lib/service-icons';
@@ -58,6 +58,7 @@ const count = items.length;
   <div class="svc-stage" aria-hidden="true">
     <div class="svc-stack">
       <span class="svc-floor"></span>
+      <div class="pose">
       {items.map((item) => (
         <span class:list={['layer', `l${item.i}`]} data-i={item.i} style={`--i: ${item.i};`}>
           <span class="layer-tag">{String(item.i + 1).padStart(2, '0')} · {item.title}</span>
@@ -103,6 +104,7 @@ const count = items.length;
           )}
         </span>
       ))}
+      </div>
     </div>
   </div>
 </div>
@@ -113,18 +115,16 @@ const count = items.length;
     gap: 2rem;
     margin-top: 3rem;
     /* teancul decupat în perspectivă nu trebuie să producă scroll orizontal */
-    --s: 10.5rem;   /* latura unui strat (mobil) */
-    --gap: 1.9rem; /* distanța dintre straturi pe verticală */
-    --lift: 1.9rem; /* cât urcă stratul activ */
+    --w: 8.5rem;   /* lățimea unei fețe (mobil) */
+    --h: 11rem;    /* înălțimea prismei */
   }
   @media (min-width: 64rem) {
     .svc {
       grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
       gap: 3rem;
       align-items: start;
-      --s: 17rem;
-      --gap: 3.3rem;
-      --lift: 3.4rem;
+      --w: 11.5rem;
+      --h: 15rem;
     }
   }
 
@@ -179,14 +179,18 @@ const count = items.length;
   }
 
   /* ---------- Scena 3D ---------- */
+  /* Unghiul prismei: proprietate înregistrată, ca să poată fi animată la idle
+     și tranziționată la hover (un `transform` pe element n-ar putea face ambele). */
+  @property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
   .svc-stage {
     order: -1; /* pe mobil, deasupra listei */
     position: relative;
     justify-self: center;
     width: 100%;
     max-width: 27rem;
-    aspect-ratio: 1 / 0.64;
-    perspective: 1800px;
+    aspect-ratio: 1 / 0.78;
+    perspective: 1400px;
     pointer-events: none;
   }
   @media (min-width: 64rem) {
@@ -195,51 +199,53 @@ const count = items.length;
       position: sticky;
       top: 6.5rem; /* sub header-ul fix */
       aspect-ratio: 1 / 1;
-      pointer-events: auto;
     }
   }
 
   .svc-stack {
-    position: absolute;
-    left: 50%; top: 52%;
-    width: var(--s); height: var(--s);
-    margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
-    transform-style: preserve-3d;
-    transform: rotateX(58deg) rotateZ(-38deg);
-  }
-
-  .svc-floor {
-    position: absolute; inset: -6%;
-    border-radius: 0.5rem;
-    background: radial-gradient(closest-side, color-mix(in oklch, var(--color-ink) 16%, transparent), transparent);
-    transform: translateZ(calc(var(--gap) * -1));
-  }
-
-  .layer {
-    --z: calc((var(--n) - 1 - var(--i)) * var(--gap));
     position: absolute; inset: 0;
-    font-size: calc(var(--s) / 15.5); /* contentul se scalează cu stratul, în em */
+    transform-style: preserve-3d;
+    transform: translateZ(-6rem) rotateX(-9deg);
+  }
+  .pose {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: var(--w); height: var(--h);
+    margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
+    transform-style: preserve-3d;
+    transform: rotateY(var(--a));
+    transition: --a 0.9s var(--ease-out-expo);
+  }
+  .svc-floor {
+    position: absolute; left: 50%; bottom: 3%;
+    width: calc(var(--w) * 1.5); height: calc(var(--w) * 0.5);
+    margin-left: calc(var(--w) * -0.75);
+    background: radial-gradient(closest-side, color-mix(in oklch, var(--color-ink) 22%, transparent), transparent);
+  }
+
+  /* Cinci fețe la 72°; apotema pentagonului cu latura --w = --w / (2·tan 36°). */
+  .layer {
+    position: absolute; inset: 0;
+    font-size: calc(var(--w) / 11); /* contentul se scalează cu fața, în em */
     padding: 1em;
     border: 1px solid var(--color-border-strong);
-    border-radius: 0.5em;
+    border-radius: 0.4em;
     background: var(--color-surface-3);
-    box-shadow: 0.5em 0.5em 1.1em oklch(0 0 0 / 0.14);
-    transform: translateZ(var(--z));
-    transition: transform 0.55s var(--ease-out-expo), opacity 0.4s;
-    will-change: transform, opacity;
+    backface-visibility: hidden;
+    transform: rotateY(calc(var(--i) * 72deg)) translateZ(calc(var(--w) * 0.688));
+    transition: opacity 0.4s, box-shadow 0.4s, border-color 0.4s;
   }
-  /* stratul de sus — accentul de brand */
+  /* fața de cod — accentul de brand */
   .layer.l0 { border-color: var(--color-primary-500); background: oklch(0.17 0 0); }
 
   .layer-tag {
-    position: absolute; left: 0.8em; bottom: 0.7em;
-    font-family: var(--font-mono); font-size: 0.62em; letter-spacing: 0.06em; text-transform: uppercase;
+    position: absolute; left: 0.9em; right: 0.9em; bottom: 0.8em;
+    font-family: var(--font-mono); font-size: 0.62em; line-height: 1.4; letter-spacing: 0.06em; text-transform: uppercase;
     color: var(--color-ink-subtle);
-    white-space: nowrap;
   }
   .l0 .layer-tag { color: oklch(0.72 0.02 250); }
 
-  .face { display: flex; flex-direction: column; gap: 0.6em; height: calc(100% - 1.6em); }
+  .face { display: flex; flex-direction: column; gap: 0.7em; height: calc(100% - 2em); }
 
   /* 0 — cod */
   .code { justify-content: center; font-family: var(--font-mono); font-size: 0.8em; line-height: 1.5; color: oklch(0.88 0 0); gap: 0.3em; white-space: nowrap; }
@@ -278,38 +284,40 @@ const count = items.length;
   .br-sw { display: flex; width: 80%; height: 1.6em; }
   .br-sw i { flex: 1; background: var(--c); }
 
-  /* ---------- Interacțiunea ---------- */
-  /* Cât timp un rând e activ, toate straturile se estompează… */
-  .svc:has(.svc-row:is(:hover, :focus-visible)) .layer { opacity: 0.4; }
+  /* ---------- Interacțiunea (doar desktop; pe mobil prisma e decor) ---------- */
+  /* Poziția de repaus: o privire din 3/4, ca să se vadă două fețe. */
+  .pose { --a: -30deg; }
 
-  /* …iar stratul lui urcă și rămâne opac. Cinci reguli, câte una per index:
-     CSS nu poate lega „al n-lea rând" de „al n-lea strat" altfel fără JS. */
-  .svc:has(.svc-row[data-i="0"]:is(:hover, :focus-visible)) .layer[data-i="0"],
-  .svc:has(.svc-row[data-i="1"]:is(:hover, :focus-visible)) .layer[data-i="1"],
-  .svc:has(.svc-row[data-i="2"]:is(:hover, :focus-visible)) .layer[data-i="2"],
-  .svc:has(.svc-row[data-i="3"]:is(:hover, :focus-visible)) .layer[data-i="3"],
-  .svc:has(.svc-row[data-i="4"]:is(:hover, :focus-visible)) .layer[data-i="4"] {
-    opacity: 1;
-    transform: translateZ(calc(var(--z) + var(--lift)));
-    border-color: var(--color-primary-500);
-    box-shadow: 0.9em 0.9em 1.6em oklch(0 0 0 / 0.2), 0 0 0 2px color-mix(in oklch, var(--color-primary-500) 35%, transparent);
+  /* Pe mobil (decor) prisma se rotește încet. Pe desktop NU: o animație idle
+     ar reporni de la 0 la ieșirea mouse-ului și ar face un salt vizibil. */
+  @media (max-width: 63.999rem) and (prefers-reduced-motion: no-preference) {
+    .pose { animation: svc-spin 28s linear infinite; }
   }
+  @keyframes svc-spin { from { --a: -30deg; } to { --a: -390deg; } }
 
-  /* Pe mobil teancul e doar decor: nicio reacție la atingere. */
-  @media (max-width: 63.999rem) {
-    .svc:has(.svc-row:is(:hover, :focus-visible)) .layer { opacity: 1; }
-    .svc:has(.svc-row:is(:hover, :focus-visible)) .layer { transform: translateZ(var(--z)); box-shadow: 0.5em 0.5em 1.1em oklch(0 0 0 / 0.14); }
-  }
+  @media (min-width: 64rem) {
+    /* Cât timp un rând e activ, toate fețele se estompează… */
+    .svc:has(.svc-row:is(:hover, :focus-visible)) .layer { opacity: 0.4; }
 
-  /* Fără mișcare: nicio translație, doar starea de evidențiere (inel + opacitate). */
-  @media (prefers-reduced-motion: reduce) {
-    .layer { transition: opacity 0.2s; will-change: auto; }
+    /* …iar fața lui rămâne opacă și primește inel. Câte o regulă per index:
+       CSS nu poate lega „al n-lea rând" de „a n-a față" fără JS. */
     .svc:has(.svc-row[data-i="0"]:is(:hover, :focus-visible)) .layer[data-i="0"],
     .svc:has(.svc-row[data-i="1"]:is(:hover, :focus-visible)) .layer[data-i="1"],
     .svc:has(.svc-row[data-i="2"]:is(:hover, :focus-visible)) .layer[data-i="2"],
     .svc:has(.svc-row[data-i="3"]:is(:hover, :focus-visible)) .layer[data-i="3"],
     .svc:has(.svc-row[data-i="4"]:is(:hover, :focus-visible)) .layer[data-i="4"] {
-      transform: translateZ(var(--z));
+      opacity: 1;
+      border-color: var(--color-primary-500);
+      box-shadow: 0 0 0 2px color-mix(in oklch, var(--color-primary-500) 35%, transparent);
     }
+  }
+
+  /* Rotația spre fața activă — doar cu mișcare permisă. */
+  @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+    .svc:has(.svc-row[data-i="0"]:is(:hover, :focus-visible)) .pose { animation: none; --a: 0deg; }
+    .svc:has(.svc-row[data-i="1"]:is(:hover, :focus-visible)) .pose { animation: none; --a: -72deg; }
+    .svc:has(.svc-row[data-i="2"]:is(:hover, :focus-visible)) .pose { animation: none; --a: -144deg; }
+    .svc:has(.svc-row[data-i="3"]:is(:hover, :focus-visible)) .pose { animation: none; --a: -216deg; }
+    .svc:has(.svc-row[data-i="4"]:is(:hover, :focus-visible)) .pose { animation: none; --a: -288deg; }
   }
 </style>
